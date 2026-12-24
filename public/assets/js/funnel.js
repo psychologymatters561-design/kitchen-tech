@@ -267,7 +267,7 @@ function calculator() {
   const el = (id) => document.getElementById(id);
   const fill = (r) => r.style.setProperty('--p', ((r.value - r.min) / (r.max - r.min)) * 100 + '%');
   const read = () => {
-    const kind = f.cyl.value;
+    const kind = f.elements.cyl.value;
     el('custom-wrap').hidden = kind !== 'custom';
     if (kind !== 'custom') el('custom-wrap').style.display = 'none';
     else el('custom-wrap').style.display = 'flex';

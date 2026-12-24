@@ -18,7 +18,7 @@ export function kitOf(site, id) {
   const kits = site.offer?.kits || [];
   const k = kits.find((x) => x.id === id) || kits.find((x) => x.id === site.offer?.defaultKit) || kits[0];
   if (!k) return null;
-  const parts = k.items.map((it) => ({ ...itemOf(site, it.ref), qty: it.qty || 1 }));
+  const parts = k.items.map((it) => ({ name: it.ref, price: null, ...itemOf(site, it.ref), qty: it.qty || 1 })); // an unknown part has no price, so the kit can't be charged
   const partsKnown = parts.every((p) => p.price !== null);
   const partsSum = partsKnown ? parts.reduce((s, p) => s + p.price * p.qty, 0) : null;
   const price = isPrice(k.price) ? k.price : partsSum;
