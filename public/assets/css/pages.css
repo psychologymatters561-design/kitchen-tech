@@ -222,3 +222,19 @@
 /* contact / checkout tables never widen the page */
 .co-summary, .form-card { min-width: 0; }
 .map-frame { max-width: 100%; }
+
+/* checkout: the box from the home page, plus one honest add-on offer */
+.co-edit { float: right; font-family: var(--font-body); text-transform: none; letter-spacing: 0; font-size: .85rem; color: var(--glow); }
+.co-lines { list-style: none; margin: 10px 0 0; padding: 0; }
+.co-lines li { display: flex; justify-content: space-between; gap: 14px; padding: 10px 0; border-bottom: 1px solid rgba(244, 237, 226, .1); }
+.co-lines li > span:first-child { display: grid; gap: 2px; }
+.co-lines small { color: var(--smoke-2); font-size: .82rem; }
+.co-lines li > span:last-child { font-weight: 700; white-space: nowrap; }
+.bump { display: grid; grid-template-columns: 24px 1fr auto; gap: 12px; align-items: center; margin: 14px 0 6px; padding: 14px; border-radius: 16px; border: 1.5px dashed rgba(255, 178, 94, .55); background: rgba(255, 178, 94, .07); cursor: pointer; }
+.bump input { position: absolute; opacity: 0; pointer-events: none; }
+.bump-box { width: 22px; height: 22px; border-radius: 6px; border: 2px solid var(--glow); display: grid; place-items: center; transition: background .2s; }
+.bump input:checked + .bump-box { background: var(--glow); }
+.bump input:checked + .bump-box::after { content: ''; width: 6px; height: 11px; border: solid var(--tawa); border-width: 0 2.5px 2.5px 0; transform: rotate(45deg) translate(-1px, -1px); }
+.bump input:focus-visible + .bump-box { outline: 3px solid var(--glow); outline-offset: 2px; }
+.bump-txt { display: grid; gap: 2px; line-height: 1.25; }
+.bump-txt small { color: var(--smoke-2); }

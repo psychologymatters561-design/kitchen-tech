@@ -1,11 +1,20 @@
-import { boot, KT, ico, esc, track, wireForm, waLink, priceHTML, initMotion } from './core.js';
+// The cooktop sales story (home page). Each chapter hands the visitor's own answers to the next one,
+// so the offer at the end is built from what they told us on the way down.
+import { boot, KT, ico, esc, track, wireForm, waLink, initImgFallback } from './core.js';
 import { monthlyCost, utensilCheck, UTENSILS, nationalImpact, fmtINR } from './lib/cost-engine.js';
+import { quoteCart, kitOf, itemOf, cartText } from './lib/cart.js';
+import { readCart, saveCart } from './cart-store.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const site = await boot();
 const P = site.product;
 const hasG = typeof window.gsap !== 'undefined' && !KT.reduce;
+
+/* what the visitor has told us so far (defaults until they touch anything) */
+const plan = (KT.plan = { touchedBartan: false, touchedCalc: false, picked: 4, inductionNo: 0, replaceCost: 0, days: site.energy.daysPerCylinderDefault, share: 0.5, cylKg: 14.2, lastsDays: 80 });
+const planListeners = [];
+const planChanged = () => planListeners.forEach((f) => f());
 
 /* Indian number words: 12,50,000 -> 12.5 lakh */
 const inWords = (n) => (n >= 1e7 ? `${+(n / 1e7).toFixed(n >= 1e8 ? 0 : 1)} crore` : n >= 1e5 ? `${+(n / 1e5).toFixed(n >= 1e6 ? 0 : 1)} lakh` : Math.round(n).toLocaleString('en-IN'));
@@ -224,6 +233,8 @@ function bartanChecker() {
   const update = () => {
     const ids = $$('.ut[aria-pressed="true"]', grid).map((b) => b.dataset.id);
     const r = utensilCheck(ids);
+    Object.assign(plan, { picked: r.picked, inductionNo: r.inductionNo + r.inductionMaybe, replaceCost: r.replaceCost });
+    planChanged();
     $('#ut-aanch').innerHTML = `${r.aanchWorks}<small>/${r.picked}</small>`;
     $('#ut-ind').innerHTML = `${r.inductionWorks}<small>/${r.picked}</small>`;
     $('#ut-ind-p').textContent = r.picked ? `work for sure. ${r.inductionMaybe} only if the base is magnetic, ${r.inductionNo} won't work at all.` : 'work for sure.';
@@ -237,7 +248,13 @@ function bartanChecker() {
     const b = e.target.closest('.ut');
     if (!b) return;
     b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true');
+    plan.touchedBartan = true;
     update();
+    const next = $('#ut-next');
+    if (next.hidden && plan.picked) {
+      next.hidden = false;
+      if (hasG) gsap.from(next, { y: 24, opacity: 0, duration: 0.7, ease: 'expo.out' });
+    }
     if (hasG) gsap.fromTo(b, { scale: 0.94 }, { scale: 1, duration: 0.5, ease: 'back.out(3)' });
   });
   update();
@@ -274,6 +291,8 @@ function calculator() {
     const d1 = i.daysPerCylinder;
     el('o-cyl').textContent = i.shareOnAanch >= 1 ? `${d1} days → never runs out` : i.shareOnAanch <= 0 ? `${d1} days` : `${d1} → ${Math.round(r.cylinderLastsDays)} days`;
     el('m-units').textContent = Math.round(r.aanchUnits);
+    Object.assign(plan, { days: i.daysPerCylinder, share: i.shareOnAanch, cylKg: i.cylinderKg, lastsDays: r.cylinderLastsDays });
+    planChanged();
     const diff = r.aanchVsGas;
     const be = `₹${r.breakEvenTariff.toFixed(1)}`;
     const mixDiff = r.mixed.total - r.gasOnly;
@@ -285,6 +304,7 @@ function calculator() {
   };
   f.addEventListener('input', render);
   f.addEventListener('change', render);
+  f.addEventListener('input', () => (plan.touchedCalc = true), { once: true });
   render();
   const be = monthlyCost({ cylinderPrice: E.lpgDomestic.price, tariff: E.tariffDefault, daysPerCylinder: E.daysPerCylinderDefault }).breakEvenTariff;
   const faq = $('#faq-be');
@@ -347,67 +367,236 @@ function india() {
   });
 }
 
-/* =================================================================== 7. buy box, sticky bar, tracking */
-function buy() {
-  let q = 1;
-  const max = P.maxQtyPerOrder || 9;
-  const out = $('#qty');
-  const btn = $('#buy-btn');
-  const set = () => {
-    out.textContent = q;
-    if (P.orderable) {
-      btn.href = `checkout.html?qty=${q}`;
-      btn.textContent = site.payments?.online ? 'Buy now' : 'Buy now, pay on delivery';
-    } else {
-      btn.href = waLink(`Hi, I want to book ${q} Aanch infrared cooktop${q > 1 ? 's' : ''}. Please share the launch price.`);
-      btn.target = '_blank';
-      btn.className = 'btn btn-wa btn-lg';
-      btn.innerHTML = `${ico.wa} Book yours on WhatsApp`;
-      $('#buy-wa')?.remove();
-    }
+/* =================================================================== 7. the missing backup */
+function backupTrio() {
+  const box = $('#backup');
+  if (!box) return;
+  const cards = $$('.bk', box);
+  const gap = $('.bk-gap', box);
+  if (!hasG) return gap.classList.add('solved');
+  const tl = gsap.timeline({ scrollTrigger: { trigger: box, start: 'top 72%', once: true } });
+  tl.from(cards, { y: 50, opacity: 0, duration: 0.8, ease: 'expo.out', stagger: 0.14 })
+    .from($$('.bk-mark.ok:not(.bk-mark-after)', box), { scale: 0, duration: 0.5, ease: 'back.out(3)', stagger: 0.15 }, 0.5)
+    .from($('.bk-mark.no', box), { scale: 0, duration: 0.5, ease: 'back.out(3)' }, 0.9)
+    .to(gap, { x: -6, duration: 0.06, repeat: 5, yoyo: true, ease: 'none' }, 1.2)
+    .add(() => gap.classList.add('solved'), 2.3)
+    .from($('.bk-mark-after', box), { scale: 0, rotate: -90, duration: 0.6, ease: 'back.out(2.5)' }, 2.35);
+}
+
+/* =================================================================== 8. "your kitchen" numbers in the India chapter */
+function mine() {
+  const render = () => {
+    const perYearNow = 365 / plan.days;
+    const kgSaved = perYearNow * plan.cylKg * plan.share;
+    const imported = kgSaved * site.india.importShare;
+    const fewer = plan.share >= 1 ? perYearNow : perYearNow - 365 / plan.lastsDays;
+    $('#m-kg').textContent = Math.round(kgSaved).toLocaleString('en-IN');
+    $('#m-imp').textContent = Math.round(imported).toLocaleString('en-IN');
+    $('#m-cyl').textContent = fewer.toFixed(1).replace(/\.0$/, '');
+    $('#m-share').textContent = Math.round(plan.share * 100) + '%';
   };
-  $$('[data-q]').forEach((b) => b.addEventListener('click', () => {
-    q = Math.min(max, Math.max(1, q + +b.dataset.q));
-    set();
-  }));
-  set();
+  planListeners.push(render);
+  render();
+}
 
-  // structured data: add the offer once a real price exists
-  if (P.price) {
-    const ld = JSON.parse($('#ld-product').textContent);
-    ld.offers = { '@type': 'Offer', priceCurrency: 'INR', price: P.price, availability: 'https://schema.org/InStock', url: 'https://kitchentechindia.com/aanch' };
-    $('#ld-product').textContent = JSON.stringify(ld);
-  }
+/* =================================================================== 9. the offer: kits, add-ons, the box */
+const priceTag = (v) => (v ? `<b class="price">${fmtINR(v)}</b>` : `<span class="tbc" title="Waiting for this price from Kitchen Tech India">price coming</span>`);
+function kitMedia(k) {
+  return k.parts
+    .map((p, i) => {
+      if (p.id === 'aanch') return `<span class="km km-${i}" aria-hidden="true">${stoveArtIR()}</span>`;
+      return `<span class="km km-${i}" aria-hidden="true"><img src="${esc(p.img || '')}" alt="" loading="lazy" referrerpolicy="no-referrer" data-fallback='{"cat":"appliance"}'></span>`;
+    })
+    .join('');
+}
+/* the cooktop is drawn, not photographed, until Kitchen Tech sends clean product photos */
+const stoveArtIR = () => `<svg viewBox="0 0 400 260" class="img-fallback"><defs><radialGradient id="kh"><stop offset="0" stop-color="#ffc77a"/><stop offset=".4" stop-color="#ff5a1f" stop-opacity=".85"/><stop offset="1" stop-color="#b3200e" stop-opacity="0"/></radialGradient><linearGradient id="kg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b2521"/><stop offset="1" stop-color="#070606"/></linearGradient></defs><path d="M110 62 L290 62 Q300 62 304 70 L352 166 Q356 176 344 176 L56 176 Q44 176 48 166 L96 70 Q100 62 110 62Z" fill="url(#kg)" stroke="rgba(244,237,226,.25)"/><path d="M48 176 L352 176 L348 192 Q346 196 340 196 L60 196 Q54 196 52 192Z" fill="#3a2f27"/><ellipse class="km-heat" cx="200" cy="120" rx="110" ry="46" fill="url(#kh)"/>${[86, 66, 46, 26].map((r) => `<ellipse cx="200" cy="120" rx="${r}" ry="${(r * 0.42).toFixed(1)}" fill="none" stroke="#ff6a26" stroke-width="2.4"/>`).join('')}<ellipse cx="200" cy="222" rx="160" ry="8" fill="#000" opacity=".45"/></svg>`;
 
-  track('ViewContent', { content_name: P.fullName, content_type: 'product', currency: 'INR', value: P.price || undefined });
-  document.addEventListener('click', (e) => {
-    const t = e.target.closest('[data-track]');
-    if (t) track(t.dataset.track, { content_name: P.fullName, currency: 'INR', value: P.price || undefined });
+function kits() {
+  const grid = $('#kit-grid');
+  const addGrid = $('#addon-grid');
+  const saved = readCart();
+  const state = { kit: kitOf(site, saved.kit)?.id, qty: saved.qty || 1, addons: saved.addons || [] };
+  const max = P.maxQtyPerOrder || 9;
+  const KITS = (site.offer?.kits || []).map((k) => kitOf(site, k.id));
+
+  grid.innerHTML = KITS.map((k) => `
+    <label class="kit${k.pick ? ' has-pick' : ''}" data-kit="${esc(k.id)}">
+      <input type="radio" name="kit" value="${esc(k.id)}" class="sr-only">
+      ${k.pick ? `<span class="kit-pick">${esc(k.pick)}</span>` : ''}
+      <span class="kit-media n${k.parts.length}">${kitMedia(k)}</span>
+      <span class="kit-name">${esc(k.name)}</span>
+      <span class="kit-line">${esc(k.line)}</span>
+      <span class="kit-for">${esc(k.for)}</span>
+      <span class="kit-price">${priceTag(k.price)}${k.savings ? `<span class="kit-save">Save ${fmtINR(k.savings)} vs buying separately</span>` : ''}</span>
+      <span class="kit-check" aria-hidden="true">${ico.check}</span>
+      <svg class="kit-ring" aria-hidden="true"><rect x="0" y="0" width="100%" height="100%" rx="24" ry="24" fill="none"/></svg>
+    </label>`).join('');
+
+  addGrid.innerHTML = (site.offer?.addons || []).map((a) => `
+    <button type="button" class="addon" data-addon="${esc(a.id)}" aria-pressed="false">
+      <span class="addon-img"><img src="${esc(a.img || '')}" alt="" loading="lazy" referrerpolicy="no-referrer" data-fallback='{"cat":"appliance"}'></span>
+      <span class="addon-txt"><b>${esc(a.name)}</b><small>${esc(a.line || '')}</small></span>
+      <span class="addon-price">${priceTag(itemOf(site, a.id).price)}</span>
+      <span class="addon-tog" aria-hidden="true"><i></i></span>
+    </button>`).join('');
+  initImgFallback(grid); // a photo that fails to load becomes drawn line-art, never a broken image
+  initImgFallback(addGrid);
+
+  const render = (from) => {
+    const q = quoteCart(site, state);
+    Object.assign(state, { kit: q.kit, qty: q.qty, addons: q.addons });
+    saveCart(state);
+    KT.cart = q;
+    $$('.kit', grid).forEach((el) => {
+      const on = el.dataset.kit === q.kit;
+      el.classList.toggle('on', on);
+      el.querySelector('input').checked = on;
+    });
+    const inKit = new Set(kitOf(site, q.kit).items.map((i) => i.ref));
+    $$('.addon', addGrid).forEach((b) => {
+      const id = b.dataset.addon;
+      b.hidden = inKit.has(id);
+      b.setAttribute('aria-pressed', q.addons.includes(id));
+    });
+    $('#qty').textContent = q.qty;
+    $('#box-lines').innerHTML = q.lines.map((l) => `<li><span><b>${l.qty > 1 ? `${l.qty} × ` : ''}${esc(l.name)}</b>${l.detail && l.detail !== l.name ? `<small>${esc(l.detail)}</small>` : ''}</span><span>${l.total !== null ? fmtINR(l.total) : '<span class="tbc">price coming</span>'}</span></li>`).join('');
+    const total = $('#box-total');
+    if (q.priced) {
+      const prev = +total.dataset.v || 0;
+      total.dataset.v = q.subtotal;
+      if (hasG && prev && from) {
+        const o = { v: prev };
+        gsap.to(o, { v: q.subtotal, duration: 0.6, ease: 'power2.out', onUpdate: () => (total.textContent = fmtINR(o.v)) });
+      } else total.textContent = fmtINR(q.subtotal);
+    } else total.innerHTML = '<span class="tbc">launch prices coming</span>';
+    const save = $('#box-save');
+    save.hidden = !q.savings;
+    save.textContent = q.savings ? `You save ${fmtINR(q.savings)} by taking the kit` : '';
+    const go = $('#box-go');
+    if (q.priced) {
+      go.href = 'checkout.html';
+      go.removeAttribute('target');
+      go.className = 'btn btn-lg btn-block';
+      go.textContent = 'Continue to secure checkout';
+    } else {
+      go.href = waLink(`Hi, I want to book this box: ${cartText(q, fmtINR)}. Please share the launch price.`);
+      go.target = '_blank';
+      go.rel = 'noopener';
+      go.className = 'btn btn-wa btn-lg btn-block';
+      go.innerHTML = `${ico.wa} Book this box on WhatsApp`;
+    }
+    const kit = kitOf(site, q.kit);
+    $('#sb-kit').textContent = kit.name;
+    $('#sb-price').innerHTML = q.priced ? fmtINR(q.subtotal) : '<span class="tbc">price coming</span>';
+  };
+
+  grid.addEventListener('change', (e) => {
+    state.kit = e.target.value;
+    render(true);
+    track('AddToCart', { content_name: kitOf(site, state.kit).name, currency: 'INR', value: KT.cart.subtotal || undefined });
+    const card = e.target.closest('.kit');
+    if (hasG) {
+      if (window.DrawSVGPlugin) gsap.fromTo(card.querySelector('.kit-ring rect'), { drawSVG: '0%' }, { drawSVG: '100%', duration: 0.9, ease: 'power2.inOut' });
+      gsap.fromTo(card.querySelectorAll('.km'), { y: 10 }, { y: 0, duration: 0.6, ease: 'back.out(3)', stagger: 0.06 });
+    }
   });
+  addGrid.addEventListener('click', (e) => {
+    const b = e.target.closest('.addon');
+    if (!b) return;
+    const id = b.dataset.addon;
+    const adding = !state.addons.includes(id);
+    state.addons = adding ? [...state.addons, id] : state.addons.filter((x) => x !== id);
+    if (adding) {
+      flyToBox(b.querySelector('.addon-img'));
+      track('AddToCart', { content_name: itemOf(site, id).name, currency: 'INR' });
+    }
+    render(true);
+  });
+  $$('#box [data-q]').forEach((b) => b.addEventListener('click', () => {
+    state.qty = Math.min(max, Math.max(1, state.qty + +b.dataset.q));
+    render(true);
+  }));
+  $('#box-go').addEventListener('click', () => track('InitiateCheckout', { currency: 'INR', value: KT.cart.subtotal || undefined, num_items: KT.cart.count }));
 
-  // sticky bar: after the hero, hidden while the buy box itself is on screen
+  /* the plan card: their own answers, carried down to the offer */
+  const planEl = $('#plan');
+  const renderPlan = () => {
+    const kgImp = (365 / plan.days) * plan.cylKg * plan.share * site.india.importShare;
+    const lasts = plan.share >= 1 ? 'never runs out' : `${plan.days} → ${Math.round(plan.lastsDays)} days`;
+    planEl.innerHTML = `<p class="eyebrow">Your kitchen, from your answers</p><ul>
+      <li>${ico.check}<span>${plan.touchedBartan ? `All <b>${plan.picked}</b> of your bartan work on Aanch${plan.inductionNo ? `; induction would put <b>${plan.inductionNo}</b> at risk` : ''}.` : `Your steel, aluminium, iron and copper bartan all work. <a href="#bartan">Check yours</a>`}</span></li>
+      <li>${ico.check}<span>Your cylinder: <b>${lasts}</b> with ${Math.round(plan.share * 100)}% of cooking on Aanch.${plan.touchedCalc ? '' : ' <a href="#calc">Use your numbers</a>'}</span></li>
+      <li>${ico.check}<span>About <b>${Math.round(kgImp)} kg</b> less imported gas through your kitchen each year.</span></li>
+    </ul>`;
+  };
+  planListeners.push(renderPlan);
+  renderPlan();
+  render(false);
+}
+
+/* an added item's picture flies into the box: the order visibly grows */
+function flyToBox(src) {
+  if (!hasG || !src) return;
+  const to = $('#box').getBoundingClientRect();
+  const from = src.getBoundingClientRect();
+  const ghost = src.cloneNode(true);
+  Object.assign(ghost.style, { position: 'fixed', left: from.left + 'px', top: from.top + 'px', width: from.width + 'px', height: from.height + 'px', zIndex: 90, pointerEvents: 'none', margin: 0 });
+  ghost.classList.add('ghost');
+  document.body.append(ghost);
+  const tx = to.left + to.width / 2 - (from.left + from.width / 2);
+  const ty = Math.min(to.top + 80, innerHeight - 80) - (from.top + from.height / 2);
+  gsap.to(ghost, { x: tx, y: ty, scale: 0.3, opacity: 0.2, duration: 0.75, ease: 'power3.in', onComplete: () => ghost.remove() });
+  gsap.fromTo('#box', { boxShadow: '0 0 0 0 rgba(255,122,46,0)' }, { boxShadow: '0 0 0 3px rgba(255,122,46,.55)', duration: 0.3, delay: 0.6, yoyo: true, repeat: 1 });
+}
+
+/* =================================================================== 10. chapters: progress line, side dots, sticky bar */
+function chapters() {
+  const secs = $$('[data-chapter]');
+  const nav = $('.chapters');
+  nav.innerHTML = secs.map((s, i) => `<a href="#${s.id}" data-i="${i}"><span class="ch-dot"></span><span class="ch-label">${String(i + 1).padStart(2, '0')} · ${esc(s.dataset.chapter)}</span></a>`).join('');
+  const links = $$('a', nav);
+  const line = $('.story-line i');
   const bar = $('#sticky-buy');
-  if (hasG) {
-    let pastHero = false, atBuy = false;
-    const sync = () => {
-      const show = pastHero && !atBuy;
-      bar.classList.toggle('show', show);
-      bar.setAttribute('aria-hidden', !show);
-      bar.querySelector('a').tabIndex = show ? 0 : -1;
-      document.body.classList.toggle('has-sticky', show);
-    };
-    ScrollTrigger.create({ trigger: '#why', start: 'top 60%', onToggle: (s) => { pastHero = s.isActive || s.progress > 0; sync(); }, end: 'max' });
-    ScrollTrigger.create({ trigger: '#buy', start: 'top 80%', end: 'bottom 20%', onToggle: (s) => { atBuy = s.isActive; sync(); } });
-  }
+  const ch = $('#sb-ch');
+  let cur = -1, pastHero = false, atKits = false;
+  const set = (i) => {
+    if (i === cur) return;
+    cur = i;
+    links.forEach((a, j) => a.classList.toggle('on', j === i));
+    ch.textContent = i >= 0 ? `${i + 1}/${secs.length} · ${secs[i].dataset.chapter}` : '';
+  };
+  const sync = () => {
+    const show = pastHero && !atKits;
+    bar.classList.toggle('show', show);
+    bar.setAttribute('aria-hidden', !show);
+    bar.querySelector('a').tabIndex = show ? 0 : -1;
+    document.body.classList.toggle('has-sticky', show);
+    nav.classList.toggle('show', pastHero);
+  };
+  const onScroll = () => {
+    const max = document.documentElement.scrollHeight - innerHeight;
+    line.style.transform = `scaleX(${max > 0 ? Math.min(1, scrollY / max).toFixed(4) : 0})`;
+    let idx = -1;
+    secs.forEach((s, i) => { if (s.getBoundingClientRect().top < innerHeight * 0.45) idx = i; });
+    set(idx);
+    pastHero = $('#why').getBoundingClientRect().top < innerHeight * 0.6;
+    const k = $('#kits').getBoundingClientRect();
+    atKits = k.top < innerHeight * 0.8 && k.bottom > innerHeight * 0.2;
+    sync();
+  };
+  addEventListener('scroll', onScroll, { passive: true });
+  addEventListener('resize', onScroll, { passive: true });
+  onScroll();
 }
 
 /* card tilt on desktop */
 function tilt() {
   if (KT.isTouch || !hasG) return;
-  $$('.ben .card').forEach((c) => {
+  $$('.ben .card, .kit').forEach((c) => {
     c.addEventListener('pointermove', (e) => {
       const r = c.getBoundingClientRect();
-      gsap.to(c, { rotateY: ((e.clientX - r.left) / r.width - 0.5) * 8, rotateX: -((e.clientY - r.top) / r.height - 0.5) * 8, transformPerspective: 800, duration: 0.5 });
+      gsap.to(c, { rotateY: ((e.clientX - r.left) / r.width - 0.5) * 6, rotateX: -((e.clientY - r.top) / r.height - 0.5) * 6, transformPerspective: 900, duration: 0.5 });
     });
     c.addEventListener('pointerleave', () => gsap.to(c, { rotateX: 0, rotateY: 0, duration: 0.8, ease: 'elastic.out(1,.5)' }));
   });
@@ -425,18 +614,30 @@ function demoForm() {
   });
 }
 
+function structuredData() {
+  track('ViewContent', { content_name: P.fullName, content_type: 'product', currency: 'INR', value: P.price || undefined });
+  if (!P.price) return;
+  const ld = JSON.parse($('#ld-product').textContent);
+  ld.offers = { '@type': 'Offer', priceCurrency: 'INR', price: P.price, availability: 'https://schema.org/InStock', url: 'https://kitchentechindia.com/' };
+  $('#ld-product').textContent = JSON.stringify(ld);
+}
+
 heroFilm();
 storyWords();
+backupTrio();
 bartanChecker();
 calculator();
 comparison();
 india();
-buy();
+mine();
+kits();
+chapters();
 tilt();
 demoForm();
+structuredData();
 if (hasG) ScrollTrigger.refresh();
 
-/* world stills from the film drift against the scroll for depth */
+/* AI world stills drift against the scroll for depth */
 if (hasG) {
   document.querySelectorAll('.world-img img').forEach((img) => {
     gsap.fromTo(img, { yPercent: -8 }, { yPercent: 0, ease: 'none', scrollTrigger: { trigger: img.parentElement, start: 'top bottom', end: 'bottom top', scrub: true } });

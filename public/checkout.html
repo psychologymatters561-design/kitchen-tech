@@ -15,7 +15,7 @@
 <main id="main">
   <section class="page-hero theme-light" style="padding-bottom:24px">
     <div class="wrap">
-      <p class="crumbs"><a href="aanch.html">Aanch</a> / Checkout</p>
+      <p class="crumbs"><a href="./">Aanch</a> / Checkout</p>
       <h1 class="h2">Almost yours.</h1>
     </div>
   </section>
@@ -37,10 +37,9 @@
             <div class="field"><label for="o-state">State</label><input class="input" id="o-state" name="state" autocomplete="address-level1"><span class="error"></span></div>
           </div>
           <div class="field"><label for="o-email">Email <span class="muted">(optional, for your receipt)</span></label><input class="input" id="o-email" name="email" type="email" autocomplete="email"><span class="error"></span></div>
-          <h2 class="h3" style="margin-top:10px">How would you like to pay?</h2>
+          <h2 class="h3" style="margin-top:10px">Payment</h2>
           <div class="radio-cards field">
-            <label class="radio-card"><input type="radio" name="paymentMethod" value="online" id="pm-online"><span class="dot"></span><span><strong>Pay now: UPI, card, netbanking</strong><br><span class="muted" id="pm-online-note">Secure payment by Razorpay.</span></span></label>
-            <label class="radio-card"><input type="radio" name="paymentMethod" value="cod" id="pm-cod" checked><span class="dot"></span><span><strong>Cash on delivery</strong><br><span class="muted">Pay when it reaches your door.</span></span></label>
+            <label class="radio-card"><input type="radio" name="paymentMethod" value="online" id="pm-online" checked><span class="dot"></span><span><strong>Pay now: UPI, card or netbanking</strong><br><span class="muted" id="pm-online-note">Secure payment by Razorpay. Your card details go to Razorpay, never to us.</span></span></label>
             <span class="error"></span>
           </div>
           <div class="field"><label for="o-notes">Anything we should know? <span class="muted">(optional)</span></label><input class="input" id="o-notes" name="notes" placeholder="Landmark, best time to deliver"><span class="error"></span></div>
@@ -53,21 +52,20 @@
           <h2 class="h2" style="margin:12px 0 16px">Thank you. Your aanch is on its way.</h2>
           <p>Your order ID is</p>
           <p class="order-id" id="done-id">KT-0000-XXXXX</p>
-          <p style="margin-top:16px" id="done-msg">We'll call or WhatsApp you to confirm before we ship.</p>
-          <div class="btn-row" style="margin-top:16px"><a class="btn btn-wa" id="done-wa" href="#" target="_blank" rel="noopener">Confirm on WhatsApp</a><a class="btn btn-ghost" href="aanch.html">Back to Aanch</a></div>
+          <p style="margin-top:16px" id="done-msg">We'll WhatsApp you the dispatch details.</p>
+          <div class="btn-row" style="margin-top:16px"><a class="btn btn-wa" id="done-wa" href="#" target="_blank" rel="noopener">Confirm on WhatsApp</a><a class="btn btn-ghost" href="./">Back to Aanch</a></div>
         </div>
       </div>
 
       <aside class="co-summary" aria-label="Order summary">
-        <p class="eyebrow">Your order</p>
-        <div class="co-line"><span><strong>Aanch infrared cooktop</strong><br><small class="muted">Works with any bartan. No gas.</small></span></div>
-        <div class="co-line"><span>Quantity</span><span class="qty" style="border-color:rgba(244,237,226,.2)"><button type="button" data-q="-1" aria-label="One less">−</button><output id="qty">1</output><button type="button" data-q="1" aria-label="One more">+</button></span></div>
-        <div class="co-line"><span>Price</span><span id="s-unit"></span></div>
-        <div class="co-line" id="s-disc-row" hidden><span>Prepaid discount</span><span id="s-disc" style="color:#9fe0a9"></span></div>
+        <p class="eyebrow">Your box <a class="co-edit" href="./#kits">Change</a></p>
+        <ul class="co-lines" id="co-lines"></ul>
+        <label class="bump" id="bump" hidden><input type="checkbox" id="bump-in"><span class="bump-box" aria-hidden="true"></span><span class="bump-txt"><strong id="bump-name"></strong><small id="bump-line"></small></span><span id="bump-price"></span></label>
+        <div class="co-line" id="s-save-row" hidden><span>Kit saving</span><span id="s-save" style="color:#9fe0a9"></span></div>
         <div class="co-line"><span>Delivery</span><span data-site="product.freeDelivery" data-tbc="to confirm"></span></div>
         <hr class="hr">
         <div class="co-line" style="align-items:baseline"><span>Total</span><span class="co-total" id="s-total"></span></div>
-        <p class="muted" style="font-size:.86rem;margin:0">Final price is confirmed by our server when you place the order.</p>
+        <p class="muted" style="font-size:.86rem;margin:0">Our server re-checks every price before you pay.</p>
       </aside>
     </div>
   </section>

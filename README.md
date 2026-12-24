@@ -8,9 +8,10 @@ The D2C + B2B website for **Kitchen Tech India** (Bawana, Delhi), built around t
 
 ```
 public/                   the website (works on its own as a static site too)
-  index.html              Home: "From the flame to the aanch" scroll scene
-  aanch.html              Aanch landing page (Meta ad destination): scroll film, bartan checker,
-                          honest cost calculator, Aanch vs induction vs gas, India's LPG import story
+  index.html              Home = the cooktop's sales story (also the Meta ad destination). 7 chapters:
+                          cylinder khatam + the missing backup, what it is, bartan test, honest bill,
+                          India's gas by ship vs electricity made here, who makes it, kits + add-ons
+  aanch.html              old address, now forwards to the home page (keeps ad links working)
   catalogue.html          133 models from the brief, filterable, multi-select -> WhatsApp dealer price
   business.html           Dealers, OEM / private label, bulk & gifting, PNG + lead form
   about.html, contact.html, checkout.html, policies.html, admin.html, 404.html
@@ -59,6 +60,21 @@ npm test               # 19 tests: orders, leads, admin, webhook signatures, sec
 ```
 
 Node does not read `.env` by itself. Either set the variables in your host's dashboard, or run `node --env-file=.env --disable-warning=ExperimentalWarning server/index.js`.
+
+## Running the shop (no code needed)
+
+Everything a shop owner changes lives in **`public/assets/data/site.json`**:
+
+| To change | Edit |
+|---|---|
+| Cooktop price / MRP | `product.price`, `product.mrp` (or the `AANCH_PRICE`, `AANCH_MRP` env vars) |
+| Kit prices | `offer.kits[].price`. Leave `null` and the kit costs the sum of its parts. Set it lower and the site shows the real saving |
+| Add-on prices, names, photos | `offer.addons[]` (ids match `catalogue.json`) |
+| Which kit is pre-selected | `offer.defaultKit` |
+| The add-on offered at checkout | `offer.bump` |
+| Warranty, delivery time, specs | `product.*` (each `null` shows a "to confirm" chip) |
+
+Prepaid only: `product.cod` is `false`, so the server refuses cash on delivery. Until a kit's prices and the Razorpay keys are in, its Buy button books the whole box on WhatsApp instead, so no order is lost.
 
 ## Going live checklist
 

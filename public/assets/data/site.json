@@ -1,6 +1,5 @@
 {
   "_readme": "Single source of truth for business + product facts. null = not supplied yet (the site shows a visible 'to confirm' chip instead of inventing a value). Server env vars override product.price / product.mrp / tracking ids. Never put secrets here: this file is public.",
-
   "brand": {
     "name": "Kitchen Tech India",
     "short": "Kitchen Tech",
@@ -32,7 +31,6 @@
     "vision": "Become India's most trusted and innovative kitchen appliance brand.",
     "mission": "100% customer satisfaction, through top-tier products backed by real service."
   },
-
   "product": {
     "slug": "aanch",
     "name": "Aanch",
@@ -54,7 +52,7 @@
     "weight": null,
     "socket": null,
     "variants": null,
-    "cod": true,
+    "cod": false,
     "freeDelivery": null,
     "deliveryDays": null,
     "prepaidDiscount": 0,
@@ -62,39 +60,179 @@
     "images": {
       "primary": "https://www.kitchentechindia.com/wp-content/uploads/2025/02/infrared-cooker.png",
       "secondary": "https://www.kitchentechindia.com/wp-content/uploads/2025/05/A7.jpg"
-    }
+    },
+    "prepaidOnly": true,
+    "replacement": null
   },
-
   "market": {
-    "infraredPriceRange": [1400, 5000],
-    "inductionPriceRange": [2000, 4000],
+    "infraredPriceRange": [
+      1400,
+      5000
+    ],
+    "inductionPriceRange": [
+      2000,
+      4000
+    ],
     "asOf": "2026 online listings"
   },
-
   "energy": {
-    "lpgDomestic": { "price": 942, "kg": 14.2, "asOf": "Delhi, from 7 Jun 2026" },
-    "lpgCommercial": { "price": 2930, "kg": 19, "asOf": "Delhi, from 1 Jul 2026" },
+    "lpgDomestic": {
+      "price": 942,
+      "kg": 14.2,
+      "asOf": "Delhi, from 7 Jun 2026"
+    },
+    "lpgCommercial": {
+      "price": 2930,
+      "kg": 19,
+      "asOf": "Delhi, from 1 Jul 2026"
+    },
     "tariffDefault": 7,
     "daysPerCylinderDefault": 40
   },
-
   "india": {
     "importShare": 0.6,
     "importShareLabel": "about 6 in every 10 kg",
     "consumptionFY26Mt": 33.2,
-    "productionFY26Mt": 13.1,
+    "productionFY26Mt": 13.0,
     "bookingGapUrbanDays": 25,
     "bookingGapRuralDays": 45,
     "bookingGapAsOf": "March 2026",
+    "powerCoalImportShareFY25": 0.065,
+    "powerCoalImportsFY26Mt": 45.38,
+    "powerCoalImportsFY26Change": -0.275,
+    "renewableShareQ4FY26": 0.21,
     "sources": [
-      { "label": "PPAC data via NiftyTrader: Jan to Jun 2026 consumption down 8%, about 60% of demand met by imports", "url": "https://www.niftytrader.in/markets/?p=28425" },
-      { "label": "S&P Global, Mar 2026: India seeks alternative LPG supplies; 25-day urban / 45-day rural booking gap", "url": "https://www.spglobal.com/energy/en/news-research/latest-news/crude-oil/031926-factbox-india-seeks-alternative-lpg-supplies-as-strait-of-hormuz-risks-persist" },
-      { "label": "Drewry: India faces LPG supply crunch, no strategic LPG reserves", "url": "https://www.drewry.co.uk/maritime-research-opinion-browser/caught-in-crossfire-india-faces-lpg-supply-crunch" },
-      { "label": "India Sea Trade News, 26 Oct 2026: Hormuz disruptions push India to tap Iranian LPG", "url": "https://indiaseatradenews.com/hormuz-disruptions-push-india-to-tap-iranian-lpg-after-years/" },
-      { "label": "Newsonair: domestic LPG up Rs 29 to Rs 942 (Delhi), Jun 2026", "url": "https://newsonair.gov.in/lpg-cooking-gas-price-increased-by-%e2%82%b929-per-14-2-kg-cylinder/" }
+      {
+        "label": "S&P Global, 4 May 2026 (PPAC data): India used 33.2 million tonnes of LPG in FY26 and produced about 13 million tonnes",
+        "url": "https://www.spglobal.com/energy/en/news-research/latest-news/crude-oil/050426-india-sharply-boosts-lpg-output-as-middle-east-war-disrupts-imports"
+      },
+      {
+        "label": "Business Today, 2 Jul 2026 (PPAC data): imports cover close to 60% of India's LPG; about 90% of them come from the Gulf, mostly through the Strait of Hormuz",
+        "url": "https://www.businesstoday.in/latest/economy/story/lpg-consumption-falls-8-in-h1-2026-as-west-asia-conflict-disrupts-supplies-540664-2026-07-02"
+      },
+      {
+        "label": "S&P Global, Mar 2026: 25-day urban / 45-day rural gap between cylinder bookings",
+        "url": "https://www.spglobal.com/energy/en/news-research/latest-news/crude-oil/031926-factbox-india-seeks-alternative-lpg-supplies-as-strait-of-hormuz-risks-persist"
+      },
+      {
+        "label": "Ministry of Coal, Annual Report 2025-26, ch. 9: power plants used about 968 million tonnes of coal in 2024-25, of which 62.6 million tonnes were imported (about 6.5%)",
+        "url": "https://www.coal.nic.in/sites/default/files/2026-02/chap9AnnualReport2026en.pdf"
+      },
+      {
+        "label": "S&P Global, 29 Apr 2026 (CEA data): power-sector coal imports fell 27.5% to 45.4 million tonnes in FY26",
+        "url": "https://www.spglobal.com/energy/en/news-research/latest-news/coal/042926-indias-power-sector-thermal-coal-imports-drop-to-4-years-low-of-45-mil-mt-in-fy-26"
+      },
+      {
+        "label": "CREA, India Energy Snapshot Q4 FY26: solar, hydro, wind and other renewables made about 21% of India's electricity in Jan to Mar 2026",
+        "url": "https://energyandcleanair.org/wp/wp-content/uploads/2026/04/CREA-Q4-2025-26-India-Energy-Snapshot.pdf"
+      },
+      {
+        "label": "Reuters, 12 Mar 2026: induction stove sales on Amazon India jumped more than 30-fold",
+        "url": "https://finance.yahoo.com/news/induction-stoves-fly-off-shelves-133756964.html"
+      },
+      {
+        "label": "Newsonair: domestic LPG up Rs 29 to Rs 942 (Delhi), Jun 2026",
+        "url": "https://newsonair.gov.in/lpg-cooking-gas-price-increased-by-%e2%82%b929-per-14-2-kg-cylinder/"
+      }
     ]
   },
-
-  "tracking": { "metaPixelId": null, "ga4Id": null },
-  "payments": { "razorpayKeyId": null }
+  "tracking": {
+    "metaPixelId": null,
+    "ga4Id": null
+  },
+  "payments": {
+    "razorpayKeyId": null
+  },
+  "offer": {
+    "_readme": "Kits and add-ons sold with the cooktop. price null = not set yet: the site shows 'price coming' and the order books on WhatsApp. A kit price lower than the sum of its parts shows the saving, but only when every part has a price (no invented discounts). Add or remove add-ons here; ids match catalogue.json.",
+    "defaultKit": "chai",
+    "kits": [
+      {
+        "id": "solo",
+        "name": "Aanch",
+        "line": "Just the cooktop",
+        "for": "A backup for the gas, a PG room, an office pantry.",
+        "items": [
+          {
+            "ref": "aanch",
+            "qty": 1
+          }
+        ],
+        "price": null
+      },
+      {
+        "id": "chai",
+        "name": "Aanch + Kettle",
+        "line": "Cooktop + electric kettle",
+        "for": "Chai and hot water on the kettle while roti and sabzi cook on Aanch. A full meal with no gas at all.",
+        "items": [
+          {
+            "ref": "aanch",
+            "qty": 1
+          },
+          {
+            "ref": "appliance-electric-kettle",
+            "qty": 1
+          }
+        ],
+        "price": null,
+        "pick": "Our pick for most homes"
+      },
+      {
+        "id": "hybrid",
+        "name": "Hybrid Kitchen",
+        "line": "Aanch + 2-burner glass-top gas stove",
+        "for": "Aanch for everyday cooking, a flame for power cuts and big pressure-cooker days. Both made by us.",
+        "items": [
+          {
+            "ref": "aanch",
+            "qty": 1
+          },
+          {
+            "ref": "gas-2-glass-lotus-2",
+            "qty": 1
+          }
+        ],
+        "price": null
+      }
+    ],
+    "addons": [
+      {
+        "id": "appliance-electric-kettle",
+        "name": "Electric Kettle",
+        "line": "Chai water in minutes",
+        "price": null,
+        "img": "https://www.kitchentechindia.com/wp-content/uploads/2025/02/kettle.png"
+      },
+      {
+        "id": "gas-2-glass-lotus-2",
+        "name": "Lotus 2 glass-top gas stove",
+        "line": "2 burners, for power-cut days",
+        "price": null,
+        "img": "https://grey-skunk-471358.hostingersite.com/wp-content/uploads/2025/05/LOTUS-2.png"
+      },
+      {
+        "id": "appliance-sandwich-griller",
+        "name": "Sandwich Griller",
+        "line": "Breakfast without the stove",
+        "price": null,
+        "img": "https://www.kitchentechindia.com/wp-content/uploads/2025/02/sandwich-griller.png"
+      },
+      {
+        "id": "appliance-air-fryer-digital",
+        "name": "Air Fryer Digital",
+        "line": "Pakode with a spoon of oil",
+        "price": null,
+        "img": "https://www.kitchentechindia.com/wp-content/uploads/2025/02/air-fryer.png"
+      },
+      {
+        "id": "appliance-juicer-mixer-grinder",
+        "name": "Juicer Mixer Grinder",
+        "line": "Chutney, masala, juice",
+        "price": null,
+        "img": "https://www.kitchentechindia.com/wp-content/uploads/2025/02/juicer.png"
+      }
+    ],
+    "bump": "appliance-electric-kettle"
+  }
 }

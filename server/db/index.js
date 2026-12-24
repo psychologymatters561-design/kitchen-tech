@@ -56,6 +56,8 @@ const MIGRATIONS = [
      ref TEXT,
      data TEXT
    )`,
+  // append-only: never edit a migration above, add a new one here
+  `ALTER TABLE orders ADD COLUMN items TEXT`, // JSON lines of the kit and add-ons (Dec 2026)
 ];
 
 export function openDb(path) {

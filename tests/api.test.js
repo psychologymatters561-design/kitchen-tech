@@ -37,16 +37,30 @@ test('catalogue filters', async () => {
   assert.equal(g3.count, 16);
 });
 
-test('COD order: server sets the price, ignores the browser', async () => {
+test('prepaid only: cash on delivery is refused', async () => {
   const res = await post('/api/orders', { ...order, unitPrice: 1, total: 1 });
-  assert.equal(res.status, 201);
-  const o = await res.json();
-  assert.match(o.id, /^KT-\d{4}-[A-Z2-9]{5}$/);
-  assert.equal(o.total, 4998);
-  assert.match(o.whatsapp, /^https:\/\/wa\.me\/918882266677\?text=/);
-  const row = db.prepare('SELECT * FROM orders WHERE id = ?').get(o.id);
-  assert.equal(row.phone, '9876543210');
-  assert.equal(row.unit_price, 2499);
+  assert.equal(res.status, 422);
+  const e = await res.json();
+  assert.match(e.fields.paymentMethod, /prepaid/i);
+});
+
+test('server sets the price from config and ignores the browser', async () => {
+  const { quote } = await import('../server/services/orders.js');
+  const { getSite } = await import('../server/config.js');
+  const q = quote(getSite(), { kit: 'solo', qty: 2, addons: [], unitPrice: 1, total: 1 }, 'online');
+  assert.equal(q.total, 4998);
+  assert.equal(q.unitPrice, 2499);
+  // a kit whose parts have no price yet cannot be charged: it books on WhatsApp instead
+  assert.throws(() => quote(getSite(), { kit: 'chai', qty: 1 }, 'online'), /launch prices/);
+});
+
+test('unknown kit or add-on is a field error, not a silent swap', async () => {
+  const a = await post('/api/orders', { ...order, paymentMethod: 'online', kit: 'gold' });
+  assert.equal(a.status, 422);
+  assert.ok((await a.json()).fields.kit);
+  const b = await post('/api/orders', { ...order, paymentMethod: 'online', kit: 'solo', addons: ['free-car'] });
+  assert.equal(b.status, 422);
+  assert.ok((await b.json()).fields.addons);
 });
 
 test('order validation returns field errors', async () => {
@@ -69,7 +83,9 @@ test('honeypot: bots get a fake success and nothing is stored', async () => {
 });
 
 test('order tracking needs id AND phone', async () => {
-  const o = await (await post('/api/orders', order)).json();
+  db.prepare(`INSERT INTO orders (id, status, payment_method, product, qty, unit_price, total, name, phone, address, city, pincode)
+              VALUES ('KT-TEST-TRACK','paid','online','kit:solo',1,2499,2499,'X','9876543210','addr addr','Delhi','110039')`).run();
+  const o = { id: 'KT-TEST-TRACK' };
   assert.equal((await fetch(`${base}/api/orders/track?id=${o.id}&phone=9876543210`)).status, 200);
   assert.equal((await fetch(`${base}/api/orders/track?id=${o.id}&phone=9999999999`)).status, 404);
 });

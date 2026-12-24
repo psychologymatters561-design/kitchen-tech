@@ -35,6 +35,7 @@ export const ico = {
   rupee: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4h12M6 9h12M9 4c4 0 6 1.5 6 4.5S13 13 9 13H6l8 8"/></svg>',
   gift: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h18v4H3zM5 12v9h14v-9M12 8v13M12 8S10 3 7.5 4 9 8 12 8Zm0 0s2-5 4.5-4S15 8 12 8Z"/></svg>',
   home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 11 9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1Z"/></svg>',
+  drop: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11Z"/></svg>',
   ship: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l2 4h14l2-4ZM5 17V9h14v8M9 9V5h6v4"/></svg>',
 };
 
@@ -105,13 +106,14 @@ export function bindSite(site, scope = d) {
 }
 
 /* ------------------------------------------------------------------ chrome */
+// The home page is the cooktop's sales story, so the header only walks that story.
+// Gas stoves stay one click away for upselling; dealer, OEM and bulk pages live in the footer.
 const NAV = [
-  ['aanch.html', 'Aanch', 'new'],
-  ['catalogue.html', 'Gas Stoves'],
-  ['catalogue.html#spares', 'Spare Parts'],
-  ['business.html', 'For Business'],
-  ['about.html', 'About'],
-  ['contact.html', 'Contact'],
+  ['./#how', 'How it works'],
+  ['./#bartan', 'Bartan test'],
+  ['./#calc', 'Running cost'],
+  ['./#kits', 'Kits & price', 'new'],
+  ['catalogue.html', 'Gas stoves'],
 ];
 function renderChrome(site) {
   const here = (location.pathname.split('/').pop() || 'index.html').replace(/\.html$/, '') || 'index';
@@ -121,13 +123,13 @@ function renderChrome(site) {
   header.innerHTML = `<div class="wrap">
     <a class="logo" href="./" aria-label="${esc(site.brand.name)} home">${LOGO}<span class="logo-word"><b>Kitchen Tech</b><small>INDIA · ${esc(site.brand.years)} YEARS</small></span></a>
     <nav class="nav" aria-label="Main">${NAV.map(([h, t, c]) => `<a href="${h}"${cur(h)}${c ? ` class="${c}"` : ''}>${t}</a>`).join('')}</nav>
-    <a class="btn btn-sm header-cta" href="aanch.html#buy">Buy Aanch</a>
+    <a class="btn btn-sm header-cta" href="./#kits">Buy Aanch</a>
     <button class="menu-btn" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-menu"><span></span></button>
   </div>`;
   const menu = d.createElement('div');
   menu.className = 'mobile-menu';
   menu.id = 'mobile-menu';
-  menu.innerHTML = `<a href="./">Home</a>${NAV.map(([h, t]) => `<a href="${h}">${t}</a>`).join('')}<a class="btn btn-lg btn-block" href="aanch.html#buy">Buy Aanch</a>`;
+  menu.innerHTML = `<a href="./">Home</a>${NAV.map(([h, t]) => `<a href="${h}">${t}</a>`).join('')}<a class="btn btn-lg btn-block" href="./#kits">Buy Aanch</a>`;
   d.body.prepend(menu);
   d.body.prepend(header);
   const btn = header.querySelector('.menu-btn');
@@ -152,9 +154,9 @@ function renderChrome(site) {
     <div class="foot-top">
       <div><p class="foot-big">Aanch wahi.<br><span class="hi">Gas nahi.</span></p><p style="margin-top:18px;max-width:34ch">${esc(b.years)} years of making India's stoves in Delhi. Now cooking without gas.</p>
         <div class="btn-row" style="margin-top:18px"><a class="btn btn-wa btn-sm" data-wa="Hi Kitchen Tech, I have a question.">${ico.wa} WhatsApp</a><a class="btn btn-ghost btn-sm" data-tel>${ico.phone} ${esc(b.phoneDisplay)}</a></div></div>
-      <div><h4>Shop</h4><ul><li><a href="aanch.html">Aanch Infrared Cooktop</a></li><li><a href="catalogue.html">Gas stoves</a></li><li><a href="catalogue.html#glass">Glass-top stoves</a></li><li><a href="catalogue.html#spares">Spare parts</a></li><li><a href="catalogue.html#appliances">Home appliances</a></li></ul></div>
-      <div><h4>Business</h4><ul><li><a href="business.html#dealer">Become a dealer</a></li><li><a href="business.html#oem">OEM / private label</a></li><li><a href="business.html#bulk">Bulk and gifting</a></li><li><a href="business.html#png">PNG stoves</a></li><li><a href="${esc(b.catalogueUrl)}" rel="noopener">Catalogue 2025-26 (PDF)</a></li></ul></div>
-      <div><h4>Help</h4><ul><li><a href="contact.html">Contact and factory</a></li><li><a href="policies.html#shipping">Shipping</a></li><li><a href="policies.html#returns">Returns and refunds</a></li><li><a href="policies.html#warranty">Warranty</a></li><li><a href="policies.html#privacy">Privacy</a></li><li><a href="policies.html#terms">Terms</a></li><li><a href="checkout.html#track">Track my order</a></li></ul></div>
+      <div><h4>Shop</h4><ul><li><a href="./">Aanch Infrared Cooktop</a></li><li><a href="./#kits">Kits and add-ons</a></li><li><a href="catalogue.html">Gas stoves</a></li><li><a href="catalogue.html#glass">Glass-top stoves</a></li><li><a href="catalogue.html#spares">Spare parts</a></li><li><a href="catalogue.html#appliances">Home appliances</a></li></ul></div>
+      <div><h4>Company</h4><ul><li><a href="about.html">About us</a></li><li><a href="contact.html">Contact and factory</a></li><li><a href="business.html">For business buyers</a></li><li><a href="${esc(b.catalogueUrl)}" rel="noopener">Catalogue 2025-26 (PDF)</a></li></ul></div>
+      <div><h4>Help</h4><ul><li><a href="policies.html#shipping">Shipping</a></li><li><a href="policies.html#returns">Returns and refunds</a></li><li><a href="policies.html#warranty">Warranty</a></li><li><a href="policies.html#privacy">Privacy</a></li><li><a href="policies.html#terms">Terms</a></li><li><a href="checkout.html#track">Track my order</a></li></ul></div>
     </div>
     <div class="foot-legal">
       <div>${b.legalName ? esc(b.legalName) : `Legal entity ${tbc()}`} · GSTIN ${b.gstin ? esc(b.gstin) : tbc()}<br>${esc(a.line1)}, ${esc(a.line2)}, ${esc(a.city)} ${esc(a.pin)} · <a href="mailto:${esc(b.email)}">${esc(b.email)}</a><br>Grievance Officer: ${b.grievanceOfficer ? esc(b.grievanceOfficer) : tbc()}</div>

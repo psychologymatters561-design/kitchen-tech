@@ -5,6 +5,7 @@ import { logEvent } from '../db/index.js';
 import { razorpayEnabled, createRazorpayOrder, verifyPaymentSignature } from './payments.js';
 import { notify, waLink } from './notify.js';
 import { sendMetaEvent } from './meta.js';
+import { quoteCart, cartText } from '../../public/assets/js/lib/cart.js';
 
 export const ORDER_STATUSES = ['new', 'awaiting_payment', 'paid', 'confirmed', 'shipped', 'delivered', 'cancelled', 'refunded'];
 
@@ -21,34 +22,41 @@ const orderSchema = (maxQty) => ({
   notes: rules.optionalText(300),
 });
 
-/** Price is ALWAYS computed here from server config. The browser's numbers are ignored. */
-export function quote(site, qty, paymentMethod) {
-  const p = site.product;
-  if (!p.orderable) {
-    const e = new Error('Online ordering opens as soon as the launch price is set. WhatsApp us to book yours today.');
+/**
+ * Price is ALWAYS computed here from server config (site.json offer + env price). The browser's numbers are ignored.
+ * cart = { kit, qty, addons[] }. An old-style body with only qty means the cooktop on its own.
+ */
+export function quote(site, cart, paymentMethod) {
+  const c = typeof cart === 'number' ? { kit: 'solo', qty: cart, addons: [] } : cart;
+  const q = quoteCart(site, c);
+  if (!site.product.orderable || !q.priced) {
+    const e = new Error('Online ordering opens as soon as the launch prices are set. WhatsApp us to book yours today.');
     e.status = 503;
     e.code = 'PRICE_NOT_SET';
     throw e;
   }
-  const subtotal = p.price * qty;
-  const discount = paymentMethod === 'online' ? Math.round((p.prepaidDiscount || 0) * qty) : 0;
-  return { unitPrice: p.price, subtotal, discount, total: Math.max(0, subtotal - discount) };
+  const discount = paymentMethod === 'online' ? Math.round((site.product.prepaidDiscount || 0) * q.qty) : 0;
+  const kitLine = q.lines[0];
+  return { unitPrice: kitLine.unit, subtotal: q.subtotal, discount, total: Math.max(0, q.subtotal - discount), cart: q };
 }
 
 export async function createOrder(db, body, ctx = {}) {
   const site = getSite();
   const data = validate(body, orderSchema(site.product.maxQtyPerOrder || 9));
-  if (data.paymentMethod === 'cod' && !site.product.cod) throw new ValidationError({ paymentMethod: 'Cash on delivery is not available right now' });
-  if (data.paymentMethod === 'online' && !razorpayEnabled()) throw new ValidationError({ paymentMethod: 'Online payment is being set up. Choose cash on delivery for now.' });
+  if (body.kit !== undefined && !(site.offer?.kits || []).some((k) => k.id === body.kit)) throw new ValidationError({ kit: 'Choose a kit' });
+  if (body.addons !== undefined && (!Array.isArray(body.addons) || body.addons.some((a) => !(site.offer?.addons || []).some((x) => x.id === a)))) throw new ValidationError({ addons: 'Unknown add-on' });
+  if (data.paymentMethod === 'cod' && !site.product.cod) throw new ValidationError({ paymentMethod: 'We take prepaid orders only: UPI, card or netbanking.' });
+  if (data.paymentMethod === 'online' && !razorpayEnabled()) throw new ValidationError({ paymentMethod: 'Online payment is being set up. WhatsApp us to book your order.' });
 
-  const q = quote(site, data.qty, data.paymentMethod);
+  const q = quote(site, { kit: body.kit || 'solo', qty: data.qty, addons: body.addons }, data.paymentMethod);
+  const summary = cartText(q.cart, (n) => 'Rs ' + n);
   const id = orderId();
   const status = data.paymentMethod === 'online' ? 'awaiting_payment' : 'new';
 
   db.prepare(
-    `INSERT INTO orders (id, status, payment_method, product, qty, unit_price, discount, total, name, phone, email, address, city, state, pincode, notes, utm, ip_hash)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-  ).run(id, status, data.paymentMethod, site.product.slug, data.qty, q.unitPrice, q.discount, q.total, data.name, data.phone, data.email ?? null, data.address, data.city, data.state ?? null, data.pincode, data.notes ?? null, cleanUtm(body.utm), hashIp(ctx.ip));
+    `INSERT INTO orders (id, status, payment_method, product, qty, unit_price, discount, total, name, phone, email, address, city, state, pincode, notes, utm, ip_hash, items)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+  ).run(id, status, data.paymentMethod, 'kit:' + q.cart.kit, q.cart.qty, q.unitPrice, q.discount, q.total, data.name, data.phone, data.email ?? null, data.address, data.city, data.state ?? null, data.pincode, data.notes ?? null, cleanUtm(body.utm), hashIp(ctx.ip), JSON.stringify(q.cart.lines.map((l) => ({ id: l.id, name: l.name, qty: l.qty, unit: l.unit, total: l.total }))));
   logEvent(db, 'order.created', id, { total: q.total, method: data.paymentMethod });
 
   const result = {
@@ -58,11 +66,12 @@ export async function createOrder(db, body, ctx = {}) {
     discount: q.discount,
     qty: data.qty,
     paymentMethod: data.paymentMethod,
-    whatsapp: waLink(site.brand.whatsapp, `Hi, I placed order ${id} for ${data.qty} x ${site.product.fullName}. Please confirm.`),
+    items: summary,
+    whatsapp: waLink(site.brand.whatsapp, `Hi, I placed order ${id}: ${summary}. Please confirm.`),
   };
 
   if (data.paymentMethod === 'online') {
-    const rp = await createRazorpayOrder({ receipt: id, amountINR: q.total, notes: { order_id: id, product: site.product.slug } });
+    const rp = await createRazorpayOrder({ receipt: id, amountINR: q.total, notes: { order_id: id, kit: q.cart.kit } });
     db.prepare('UPDATE orders SET razorpay_order_id = ?, updated_at = strftime(\'%Y-%m-%dT%H:%M:%fZ\',\'now\') WHERE id = ?').run(rp.id, id);
     result.razorpay = {
       key: site.payments.razorpayKeyId,
@@ -70,13 +79,13 @@ export async function createOrder(db, body, ctx = {}) {
       amount: rp.amount,
       currency: 'INR',
       name: site.brand.name,
-      description: `${data.qty} x ${site.product.fullName}`,
+      description: summary.slice(0, 250),
       prefill: { name: data.name, contact: '+91' + data.phone, email: data.email || undefined },
       notes: { order_id: id },
       theme: { color: '#E8461F' },
     };
   } else {
-    await notify('order.cod', { id, total: q.total, qty: data.qty, name: data.name, phone: data.phone, city: data.city, pincode: data.pincode });
+    await notify('order.cod', { id, total: q.total, qty: data.qty, items: summary, name: data.name, phone: data.phone, city: data.city, pincode: data.pincode });
     sendMetaEvent({ eventName: 'Purchase', eventId: id, value: q.total, user: { ...data, fbp: body.fbp, fbc: body.fbc }, sourceUrl: ctx.url, ip: ctx.ip, ua: ctx.ua });
   }
   return result;
